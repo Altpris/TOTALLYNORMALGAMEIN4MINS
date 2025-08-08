@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <title>Pressure Challenge</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+    }
+
+    #gameArea {
+      position: relative;
+      width: 800px;
+      height: 600px;
+      border: 2px solid black;
+      margin: auto;
+      margin-top: 20px;
+      background: #f5f5f5;
+    }
+
+    .box {
+      width: 50px;
+      height: 50px;
+      position: absolute;
+      cursor: grab;
+      border-radius: 5px;
+    }
+
+    #controls {
+      margin-top: 20px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Pressure Training Challenge</h1>
+  <div id="controls">
+    <label for="boxCount">How many box pairs? (1–10): </label>
+    <input type="number" id="boxCount" min="1" max="10" />
+    <button onclick="startGame()">Start</button>
+    <button onclick="submitGame()">Submit</button>
+    <p id="timer">Timer: 0</p>
+  </div>
+  <div id="gameArea"></div>
+
+  <script>
+    let timerInterval;
+    let timeRemaining = 0;
+    const gameArea = document.getElementById("gameArea");
+    const timerDisplay = document.getElementById("timer");
+
+    const allColors = [
+      "red", "blue", "green", "orange", "purple",
+      "yellow", "brown", "pink", "cyan", "lime"
+    ];
+
+    function startGame() {
+      clearInterval(timerInterval);
+      gameArea.innerHTML = "";
+      const count = parseInt(document.getElementById("boxCount").value);
+      if (isNaN(count) || count < 1 || count > 10) {
+        alert("Enter a number between 1 and 10.");
+        return;
+      }
+
+      const selectedColors = allColors.slice(0, count);
+      const boxPairs = [];
+
+      for (let i = 0; i < count; i++) {
+        const color = selectedColors[i];
+
+        const box1 = createBox(color, `box${i}_1`);
+        const box2 = createBox(color, `box${i}_2`);
+
+        randomPosition(box1);
+        randomPosition(box2);
+
+        gameArea.appendChild(box1);
+        gameArea.appendChild(box2);
+
+        boxPairs.push([box1, box2]);
+      }
+
+      gameArea.boxPairs = boxPairs;
+
+      // Timer equation:
+      timeRemaining = (count * 1) + 4;
+      timerDisplay.textContent = "Timer: " + timeRemaining;
+
+      timerInterval = setInterval(() => {
+        timeRemaining--;
+        timerDisplay.textContent = "Timer: " + timeRemaining;
+        if (timeRemaining <= 0) {
+          clearInterval(timerInterval);
+          // ⬇️ Only this part changed:
+          for (const pair of gameArea.boxPairs) {
+            if (!checkOverlap(pair[0], pair[1])) {
+              alert("⏱️ Time's up! You failed.");
+              return;
+            }
+          }
+          alert("✅ Time's up but all pairs were touching! You won!");
+        }
+      }, 1000);
+    }
+
+    function createBox(color, id) {
+      const box = document.createElement("div");
+      box.className = "box";
+      box.id = id;
+      box.style.backgroundColor = color;
+      dragElement(box);
+      return box;
+    }
+
+    function randomPosition(el) {
+      el.style.left = Math.floor(Math.random() * 750) + "px";
+      el.style.top = Math.floor(Math.random() * 550) + "px";
+    }
+
+    function dragElement(elmnt) {
+      let pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
+      elmnt.onmousedown = dragMouseDown;
+
+      function dragMouseDown(e) {
+        e.preventDefault();
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        document.onmouseup = closeDragElement;
+        document.onmousemove = elementDrag;
+      }
+
+      function elementDrag(e) {
+        e.preventDefault();
+        pos1 = pos3 - e.clientX;
+        pos2 = pos4 - e.clientY;
+        pos3 = e.clientX;
+        pos4 = e.clientY;
+        elmnt.style.top = (elmnt.offsetTop - pos2) + "px";
+        elmnt.style.left = (elmnt.offsetLeft - pos1) + "px";
+      }
+
+      function closeDragElement() {
+        document.onmouseup = null;
+        document.onmousemove = null;
+      }
+    }
+
+    function checkOverlap(el1, el2) {
+      const r1 = el1.getBoundingClientRect();
+      const r2 = el2.getBoundingClientRect();
+
+      return !(
+        r1.right < r2.left ||
+        r1.left > r2.right ||
+        r1.bottom < r2.top ||
+        r1.top > r2.bottom
+      );
+    }
+
+    function submitGame() {
+      if (!gameArea.boxPairs) {
+        alert("Start a game first.");
+        return;
+      }
+
+      for (const pair of gameArea.boxPairs) {
+        if (!checkOverlap(pair[0], pair[1])) {
+          alert("❌ Not all box pairs are touching. You failed.");
+          return;
+        }
+      }
+
+      clearInterval(timerInterval);
+      alert("✅ ALL PAIRS TOUCHED! YOU WON!");
+    }
+  </script>
+</body>
+
+</html>
